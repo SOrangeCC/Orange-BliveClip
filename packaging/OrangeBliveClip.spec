@@ -21,6 +21,22 @@ PRODUCT_NAME = "Orange BliveClip"
 EXE_NAME = "OrangeBliveClip"
 
 
+def project_root() -> Path:
+    """The repository this spec belongs to, whatever folder pyinstaller was started from.
+
+    A spec file has no ``__file__``, but PyInstaller always puts the spec's own directory in
+    ``SPECPATH``, so the root is that directory's parent. Taking the current working directory
+    instead lets a build launched from somewhere else read its version out of a different tree.
+    """
+    spec_dir = globals().get("SPECPATH")
+    if spec_dir:
+        return Path(spec_dir).resolve().parent
+    return Path.cwd()
+
+
+PROJECT_ROOT = project_root()
+
+
 def read_version() -> str:
     """Pull __version__ out of app/__init__.py without importing the package."""
     source = (PROJECT_ROOT / "app" / "__init__.py").read_text(encoding="utf-8")
@@ -75,10 +91,6 @@ VERSION_INFO_FILE = write_version_info(APP_VERSION)
 print(f"[spec] OrangeBliveClip.exe {APP_VERSION} "
       f"(from app/__init__.py) -> {VERSION_INFO_FILE}")
 
-
-# In PyInstaller spec files, we can't use __file__. Instead, compute paths
-# relative to the current working directory where pyinstaller was invoked.
-PROJECT_ROOT = Path.cwd()
 
 # Collect i18n JSON files
 i18n_dir = PROJECT_ROOT / "app" / "i18n"
