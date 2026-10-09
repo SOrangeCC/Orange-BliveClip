@@ -39,6 +39,13 @@ subject to change.
   `apply-review`, `cut-clips`, `run-pipeline`.
 - **Windows build** — PyInstaller spec producing a folder distribution
   (`packaging/OrangeBliveClip.spec`) with a single-source version number in the file properties.
+- **Distribution and licensing** — `LICENSE` (GPL-3.0-or-later), `THIRD_PARTY_NOTICES.md`
+  enumerating every component that travels with the full bundle, a GPL-3 §6b written offer for the
+  bundled FFmpeg, and `OrangeBliveClip-FFmpeg-Corresponding-Source.zip`: a release attachment holding
+  the FFmpeg 9.0.2 source (signature-verified) and the statically linked libraries whose versions
+  could be read out of the shipped binary, with a manifest for the rest. The attachment ships
+  alongside the binaries on the release page, not inside the `OrangeBliveClip/` folder, and is
+  deliberately partial rather than presented as complete corresponding source.
 - Automated test suite (unit + GUI smoke + recording integration), most of it runnable without
   network access, a GPU, or FFmpeg.
 
@@ -55,6 +62,16 @@ Documented rather than hidden; see `README.md` for the full list.
 - Long-running danmaku WebSocket sessions (multi-hour, with cookie) are unverified.
 - Premiere Pro interchange files are generated and schema-checked, but real in-application import
   has not been automated.
+- The bundled FFmpeg was initially a third-party static GPL build we did not compile. It has been
+  replaced in `dist_release_candidate_1.0.0_fix2/` by BtbN's LGPL shared build (`ffmpeg version
+  n9.0.2-23-g27b46f0fbc-20261008`), which carries no GPL-requiring libraries and whose every
+  third-party dependency is pinned by the distributor's published recipe to an exact upstream commit
+  or svn revision. Its corresponding source material is conveyed via the companion archive
+  `OrangeBliveClip-FFmpeg-LGPL-Shared-Source.zip`. The CLI-only `--accurate` path still names
+  `libx264` in `app/clips/extract.py:92`, but that code path is not reachable from the packaged GUI
+  (which uses `-c copy` stream-copy mode), and the LGPL build explicitly disables libx264
+  (`--disable-libx264`). The app was not rebuilt against this new FFmpeg; the residual item remains
+  as a known limitation.
 
 ## [Unreleased]
 

@@ -73,14 +73,19 @@ hard-coded.
 
 | Item | Value |
 |---|---|
-| Build used for validation | `ffmpeg version 9.0.2-essentials_build-www.gyan.dev`, built 2026-09-19 |
-| Its own configuration banner | `--enable-gpl --enable-version3 --enable-static --enable-libx264 --enable-libx265 --enable-libxvid --enable-libass --enable-libzimg …` (the full string is printed by `ffmpeg.exe -version`) |
+| Build used for validation | `ffmpeg version n9.0.2-23-g27b46f0fbc-20261008` (BtbN FFmpeg-Builds, LGPL shared) |
+| Its own configuration banner | `--enable-version3 --disable-debug --enable-shared --disable-static … --disable-libx264 --disable-libx265 --disable-libxvid --enable-libopenh264 …` (the full string is printed by `ffmpeg.exe -version`) |
 | How the program finds it | In the release bundle the two binaries sit next to `OrangeBliveClip.exe` and are named explicitly (`media_command`, `prefer_bundled_tools`); the ASR child gets that folder first on its `PATH` (`child_env`). Running from source uses `shutil.which`, i.e. `PATH`. |
-| Licence terms | Because the banner carries `--enable-gpl --enable-version3`, **this binary is GPL version 3 (or later)**, not the LGPL default, and it is a *static* build, so the LGPL's dynamic-linking concession is not available either. |
+| Licence terms | Because the banner carries `--enable-version3` and **no** `--enable-gpl` or `--enable-nonfree`, **this binary is LGPL version 3 (or later)**. It is a *shared* build (`--enable-shared --disable-static`), so the dynamic-linking concession of the LGPL applies. The `-L` output confirms: "GNU Lesser General Public License … either version 3 of the License, or (at your option) any later version." |
 | Relation to this program | separate process, argument-vector interface. The WAV/MP4/SRT files it writes are the user's own recordings, not a work produced by combining FFmpeg's code with ours. |
-| Upstream identity | The distributor states on its build page that the Windows release build 9.0.2 (dated 2026-09-19) is built from `https://github.com/FFmpeg/FFmpeg/commit/946fcce07b`, and publishes the package checksum for `ffmpeg-9.0.2-essentials_build.7z` as sha256 `4705843ccaaf54257c16ad90f3e952ece33c17df964ecf7bfdbb0f49c7171077`. We did not rebuild or patch FFmpeg; the two files are the binaries from that build, sha256 `3256173f3f8bffd7df12227c68adf68025edb1832273a9530688a7bb1ed8edec` (`ffmpeg.exe`, 105,423,872 bytes) and `f0d36ecbbdd3bcfac3efa078c96c7271c2e68b3810595552ac3b7f17e9a65c52` (`ffprobe.exe`, 105,221,120 bytes). |
+| Upstream identity | BtbN's FFmpeg-Builds project, GitHub Actions run id 37775727143 (created 2026-10-08T12:16:38Z), recipe commit `9acad4a9ef1583096af7836cc1e9c8cbcb4d3950` on branch `release/9.0`. The asset `ffmpeg-n9.0.2-23-g27b46f0fbc-win64-lgpl-shared-9.0.zip` (sha256 `a168ed7b…`) matches the publisher's `checksums.sha256`. The version string names FFmpeg commit `27b46f0fbcf8d4ef8ba68f7bdc67f14f246de07a`. We did not rebuild or patch FFmpeg; the files are unmodified copies from that asset: `ffmpeg.exe` (540,160 B, sha256 `3331a285…`) and `ffprobe.exe` (229,888 B, sha256 `4384bd56…`). |
 | What you do when running from source | install FFmpeg yourself; any build works as long as `ffmpeg` and `ffprobe` resolve on `PATH`. On that route we convey no FFmpeg binary at all, so §6 never applies to us. |
-| What ships with the bundle | `LICENSE` (GPL v3 text) and this file. See [FFmpeg corresponding source offer](#ffmpeg-corresponding-source-offer) for how to get the source, which is what GPL-3 §6 requires of us. |
+| What ships with the bundle | `LICENSE` (GPL v3 text for Orange BliveClip itself), this file, and seven runtime DLLs beside the two executables: `avcodec-63.dll`, `avdevice-63.dll`, `avfilter-12.dll`, `avformat-63.dll`, `avutil-61.dll`, `swresample-7.dll`, `swscale-10.dll`. See [FFmpeg companion source archive](#ffmpeg-companion-source-archive). |
+| Companion source material | A release attachment, `OrangeBliveClip-FFmpeg-LGPL-Shared-Source.zip`, described in [FFmpeg companion source archive](#ffmpeg-companion-source-archive). Unlike the previous GPL static build, every third-party dependency enabled in this build is pinned by the distributor's published recipe to an exact upstream commit or svn revision. |
+
+### Previous GPL static build (superseded)
+
+The 1.0.0 release was initially assembled with a Gyan.dev GPL static build (`ffmpeg version 9.0.2-essentials_build-www.gyan.dev`). That build has been replaced in `dist_release_candidate_1.0.0_fix2/` by the BtbN LGPL shared build described above. The old companion source archive (`OrangeBliveClip-FFmpeg-Corresponding-Source.zip`) was prepared for those superseded GPL binaries and must **not** be read as the corresponding source for the new LGPL shared binaries.
 
 ## Qwen3-ASR model weights
 
@@ -113,20 +118,24 @@ Used to test or package on a developer machine. A user following the README neve
 | PyInstaller | 6.22.3 | GPL-2.0-or-later **with the Bootloader Exception** | `licenses/COPYING.txt` (32,604 bytes) states, under the heading “Bootloader Exception”: “In addition to the permissions in the GNU General Public License, the authors give you unlimited permission to link or embed compiled bootloader and related files into combinations with other programs”. A frozen application built with it is therefore not forced open by the bootloader itself. The spec, version-info file and icon under `packaging/` are ours. |
 | pyinstaller-hooks-contrib 2026.8, altgraph 0.17.5 (MIT), pefile 2024.8.26 (MIT), pywin32-ctypes 0.2.3 | as installed | see metadata | PyInstaller's own dependencies. `pyinstaller-hooks-contrib` ships a per-hook notice file (`licenses/LICENSE`, 27,666 bytes) rather than one standard SPDX text, so read that file if you ever re-vendor it. |
 
-## FFmpeg corresponding source offer
+## FFmpeg corresponding source offer (superseded)
+
+This section applied to the **Gyan.dev GPL static build** shipped in the initial 1.0.0 release candidate (`dist_release_candidate_1.0.0_fix1/`). That build has been replaced by the BtbN LGPL shared build described in the [FFmpeg](#ffmpeg) section above. The LGPL shared build does not require a written offer under §6 because it is dynamically linked and carries no GPL-requiring libraries; its corresponding source material is conveyed via the companion archive described below.
+
+The original offer text is preserved here for historical accuracy:
 
 `ffmpeg.exe` and `ffprobe.exe` in the full release bundle are GPL-3 object code (their own banner
 carries `--enable-gpl --enable-version3 --enable-static`). We did not build them and cannot invent
 their source, so we convey them the way GPL-3 §6b allows:
 
 > **Written offer, valid for at least three years from the date you received this bundle.**
-> Send a request to **sorangecc@gmail.com** (subject: "FFmpeg source") and we will give you, at no
+> Send a request to **sorangecc@gmail.com** (subject: “FFmpeg source”) and we will give you, at no
 > more than the reasonable cost of physically performing source distribution, a complete
 > machine-readable copy of the corresponding source of that build — either directly or by
 > retrieving it from the published locations named below and handing it to you on the same terms.
 > This offer is made to anyone who receives this bundle, and it accompanies every copy.
 
-The identity the offer covers, stated exactly:
+The identity the offer covered, stated exactly:
 
 | Item | Value |
 |---|---|
@@ -136,13 +145,57 @@ The identity the offer covers, stated exactly:
 | Upstream package and its published checksum | `ffmpeg-9.0.2-essentials_build.7z`, sha256 `4705843ccaaf54257c16ad90f3e952ece33c17df964ecf7bfdbb0f49c7171077` |
 | External libraries statically included (essentials variant, as listed by the distributor) | avisynth+, cairo, libaom, libass, libfreetype, libfribidi, libharfbuzz, libgme, libgsm, libmp3lame, libopencore-amrnb, libopencore-amrwb, libopenjpeg, libopenmpt, libopus, librubberband, libspeex, libsrt, libssh, libtheora, libvidstab, libvmaf, libvo-amrwbenc, libvorbis, libvpx, libwebp, libx264, libx265, libxvid, libzimg, libzmq, mediafoundation, openal, sdl2 |
 
-**Honest limit.** The offer above is the compliant route we chose; it is not a claim that a
-ready-packed source archive sits inside this bundle. The exact per-library versions are not recorded
-here — they are recoverable from that named FFmpeg commit, the distributor's own checksum and the
-`-version` banner of the shipped binary, and the offer commits us to hand over the result. If a
-recipient would rather not rely on that, the two other lawful routes are: run from source and take
-FFmpeg from `PATH` (nothing is conveyed by us at all), or ship an LGPL shared build instead of a
-static GPL one.
+**Honest limit.** The offer above was the compliant route we chose; it is not a claim that a
+ready-packed source archive sits inside this bundle.
+
+One phrase in earlier drafts of this paragraph has been corrected, and the reason is evidence rather
+than taste. It used to read that the exact per-library versions were “recoverable from that named
+FFmpeg commit, the distributor's own checksum and the `-version` banner of the shipped binary”. On
+2026-10-09 we tested that claim against both binaries: a static build carries no library version
+table, and a full search of the image produced an identifiable version or baked-in source path for
+only four of the linked libraries (libvpx, libzmq, fribidi, gnutls), plus recorded encoder-startup
+version lines for libaom and x265. For the rest, nothing recoverable exists in the files we ship.
+The offer itself is unchanged, not narrowed and not withdrawn — it still commits us to hand over,
+on request, the complete corresponding source of that named build to the extent it can be obtained.
+What has changed is that the limit is now stated where it actually sits, and the material we could
+assemble is published as [the companion archive below](#ffmpeg-companion-source-archive) instead of
+being described as a future reconstruction. The two other lawful routes remain: run from source and
+take FFmpeg from `PATH` (nothing is conveyed by us at all), or ship an LGPL shared build instead of
+a static GPL one.
+
+## FFmpeg companion source archive
+
+Assembled 2026-10-09 from two builds: the initial Gyan.dev GPL static build and the replacement BtbN LGPL shared build. It is **not** committed to this repository: a multi-megabyte source archive does not belong in the application's Git history, and the FFmpeg binaries it describes are not in Git either.
+
+### Current (LGPL shared build)
+
+| Item | Value |
+|---|---|
+| File name | `OrangeBliveClip-FFmpeg-LGPL-Shared-Source.zip` |
+| Where it ships | As an attachment on the same GitHub Release that carries the Windows bundle, alongside the binary archive — not inside `OrangeBliveClip/`. **No release has been created yet, so no URL is claimed here**; until publication the attachment name above is its whole identity. |
+| Size | ~17 MB (compressed) |
+| Applies to | `ffmpeg.exe` (540,160 B, sha256 `3331a285…`) and `ffprobe.exe` (229,888 B, sha256 `4384bd56…`) in `dist_release_candidate_1.0.0_fix2/`, plus seven DLLs (`avcodec-63.dll`, `avdevice-63.dll`, `avfilter-12.dll`, `avformat-63.dll`, `avutil-61.dll`, `swresample-7.dll`, `swscale-10.dll`). Those files were read, not touched: they were re-hashed before and after the archive was assembled and are unchanged. |
+| Contents | `ffmpeg-27b46f0fbc.tar.gz` — the upstream FFmpeg repository at commit `27b46f0fbcf8d4ef8ba68f7bdc67f14f246de07a` (sha256 `994cd9…`). `ffmpeg-builds-9acad4a9ef1583096af7836cc1e9c8cbcb4d3950.tar.gz` — the BtbN recipe tree at commit `9acad4a9ef1583096af7836cc1e9c8cbcb4d3950` (sha256 `27dca8…`). `DEPENDENCY-COMMITS.tsv` — 59 enabled flags mapped to their pinned upstream repo+revision. Licence texts: `COPYING.LGPLv3`, `COPYING.GPLv3`, `LICENSE.md` from FFmpeg; `licenses/LICENSE.txt` from the BtbN package. `README-FIRST.md`, `SOURCE-MANIFEST.md`, `BUILD-NOTES.md`, `VERIFICATION-POLICY.md`, `CHECKSUMS.txt`. |
+| Scope, stated plainly | Every third-party dependency enabled in this build is pinned by the distributor's published recipe (`scripts.d/*.sh`) to an exact upstream commit or svn revision. That closes the gap we previously reported for the Gyan GPL static build, where only 4 of ~40 library versions were recoverable from the binary itself. The four unmapped flags (`pthreads`, `schannel`, `shared`, `version3`) are configure/toolchain/OS-level options with no third-party source to convey. |
+
+### Previous (GPL static build, superseded)
+
+| Item | Value |
+|---|---|
+| File name | `OrangeBliveClip-FFmpeg-Corresponding-Source.zip` |
+| Where it ships | As an attachment on the same GitHub Release that carries the Windows bundle, alongside the binary archive — not inside `OrangeBliveClip/`. **No release has been created yet, so no URL is claimed here**; until publication the attachment name above is its whole identity. |
+| Size | 28,699,259 bytes |
+| SHA-256 | `5448a0745186d88260c91d487f6ac2cb66c6fcbc8695d329c26ca23ea7644c31` |
+| Applies to | `ffmpeg.exe` (105,423,872 B, sha256 `3256173f3f8bffd7df12227c68adf68025edb1832273a9530688a7bb1ed8edec`) and `ffprobe.exe` (105,221,120 B, sha256 `f0d36ecbbdd3bcfac3efa078c96c7271c2e68b3810595552ac3b7f17e9a65c52`) in the initial 1.0.0 bundle (`dist_release_candidate_1.0.0_fix1/`), i.e. `ffmpeg version 9.0.2-essentials_build-www.gyan.dev`. Those two files were read, not touched: they were re-hashed before and after the archive was assembled and are unchanged. |
+| Contents | `ffmpeg-source/` — the official `ffmpeg-9.0.2.tar.xz`, its PGP signature `.asc`, and the FFmpeg release key used to verify it. `external-library-source/` — upstream release archives for libvpx 1.17.0-57-gd2413e2ca, libzmq 4.3.5, fribidi 1.0.16, gnutls 3.8.13. `licenses/` — FFmpeg's four GPL/LGPL texts plus its `LICENSE.md`, and the licence/copyright files of each library included. `SOURCE-MANIFEST.md`, `BUILD-NOTES.md`, `VERIFICATION-POLICY.md`, `README-FIRST.md`, `CHECKSUMS.txt`. |
+| Scope, stated plainly | **Not** a certified complete corresponding source. It cannot contain gyan.dev's MSYS2 build recipe or patch set, which they do not publish (their 9.0.2 release has six assets, all binary), and it carries no source for a library whose version we could not confirm rather than guess one. `SOURCE-MANIFEST.md` sorts every one of the 53 enabling flags in the banner into: version confirmed and source included / version confirmed but source not included (libaom, x265) / version not confirmable / platform interfaces and configuration-only flags. |
+
+The archive reduces the work a recipient would otherwise repeat, and documents how far it reaches. It
+does not discharge the whole of GPL-3 §6 by itself, and nothing here should be read as a claim that
+every source obligation for the bundle is settled: the written offer above stays operative for
+everything the archive does not cover.
+
+**Important:** `OrangeBliveClip-FFmpeg-Corresponding-Source.zip` was prepared for the superseded GPL static binaries and must **not** be read as the corresponding source for the new LGPL shared binaries in `dist_release_candidate_1.0.0_fix2/`. Use `OrangeBliveClip-FFmpeg-LGPL-Shared-Source.zip` for the current build.
 
 ## Review before distributing
 
@@ -150,9 +203,11 @@ Re-checked on 2026-10-09 against the staged bundle
 (`dist_release_candidate_1.0.0_fix1/OrangeBliveClip`, 38,890 files) rather than against memory.
 
 1. **Bundling FFmpeg.** Settled by [the §6b written offer](#ffmpeg-corresponding-source-offer),
-   which now travels with the bundle inside this file. Residual risk is practical, not legal: the
-   offer has to be honoured if anyone takes it up, and the per-library versions are reconstructable
-   rather than pre-packaged.
+   which now travels with the bundle inside this file, and partially pre-packed as
+   [the companion source archive](#ffmpeg-companion-source-archive) attached to the release.
+   Residual risk is practical, not legal: the offer still has to be honoured if anyone takes it up,
+   because the distributor's build recipe is outside anything we can convey and only four linked
+   libraries let us read their version out of the shipped binary.
 2. **Bundling the PyTorch runtime.** Audited by file, not by assumption: of the 46 distributions in
    `asr-runtime/Lib/site-packages/`, 45 ship their licence text with the wheel metadata (40 in a
    `*.dist-info/licenses/` directory, 5 as a `LICENSE` inside `*.dist-info/`), and `torch` itself
