@@ -12,6 +12,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parents[1]
 SPEC = REPO / "packaging" / "OrangeBliveClip.spec"
 
@@ -76,6 +78,29 @@ def test_the_generated_version_resource_carries_the_same_version(tmp_path, monke
     assert "StringStruct('FileVersion', '1.2.3')" in text
     assert "StringStruct('ProductVersion', '1.2.3')" in text
     assert "StringStruct('ProductName', 'Orange BliveClip')" in text
+    # No --workpath means the repository's own build/ folder, inside the tree it read.
+    assert rendered == tree / "build" / "version_info.generated.txt"
+
+
+@pytest.mark.parametrize("form", ["relative", "absolute"])
+def test_a_release_build_keeps_its_generated_files_in_its_own_workpath(tmp_path, monkeypatch,
+                                                                       form):
+    """A build asked for a fresh intermediate folder must not write into an older one.
+
+    ``workpath`` is the value PyInstaller puts in the spec namespace for ``--workpath``, and it is
+    relative to the invocation directory, which is how PyInstaller resolves it itself.
+    """
+    tree = fake_tree(tmp_path / "tree", "4.5.6")
+    work = tmp_path / "build_release_candidate_1.0.0"
+    monkeypatch.chdir(tmp_path)
+
+    built = run_prelude({"SPECPATH": str(tree / "packaging"),
+                         "workpath": str(work) if form == "absolute" else work.name})
+
+    target = Path(built["VERSION_INFO_FILE"])
+    assert target == work / "version_info.generated.txt"
+    assert target.read_text(encoding="utf-8").count("4.5.6") == 2
+    assert not (tree / "build").exists(), "the spec wrote into the tree's own build/"
 
 
 def test_the_repository_version_has_exactly_one_literal(tmp_path):

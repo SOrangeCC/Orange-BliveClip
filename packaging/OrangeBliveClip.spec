@@ -46,6 +46,21 @@ def read_version() -> str:
     return match.group(1)
 
 
+def build_scratch_dir() -> Path:
+    """Where generated build files go: PyInstaller's own work directory when it has one.
+
+    ``workpath`` is in the spec namespace and holds the value of ``--workpath``, so a release build
+    that asks for a fresh intermediate folder writes the version resource into that folder instead
+    of into an older build tree. Specs exec'd outside PyInstaller have no such entry and keep the
+    repository's own ``build/``.
+    """
+    workpath = globals().get("workpath")
+    if workpath:
+        path = Path(workpath)
+        return path if path.is_absolute() else Path.cwd() / path
+    return PROJECT_ROOT / "build"
+
+
 def write_version_info(version: str) -> str:
     """Render the VSVersionInfo resource block and drop it in the build tree."""
     parts = tuple(int(x) for x in version.split("."))
@@ -80,7 +95,7 @@ VSVersionInfo(
   ]
 )
 """
-    target = PROJECT_ROOT / "build" / "version_info.generated.txt"
+    target = build_scratch_dir() / "version_info.generated.txt"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(rendered, encoding="utf-8")
     return str(target)
