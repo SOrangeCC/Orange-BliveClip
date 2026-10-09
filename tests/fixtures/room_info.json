@@ -1,0 +1,17 @@
+{
+  "code": 0,
+  "msg": "ok",
+  "message": "ok",
+  "data": {
+    "uid": 911000001,
+    "room_id": 90000001,
+    "short_id": 0,
+    "attention": 1234,
+    "online": 0,
+    "live_status": 2,
+    "title": "test room (synthetic)",
+    "area_id": 371,
+    "parent_area_name": "虚拟主播",
+    "area_name": "虚拟日常"
+  }
+}

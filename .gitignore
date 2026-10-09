@@ -1,0 +1,89 @@
+# ---------------------------------------------------------------------------
+# Orange BliveClip -- what must never enter the public repository.
+#
+# Every pattern was checked against the real working tree (`git check-ignore -v`
+# after `git init`), not guessed. That tree holds ~37 GB of local state this file
+# keeps out of Git: three packaged builds, two development virtualenvs, recorded
+# livestreams and their transcripts, and the scratch workspace the project's own
+# validation runs happen in.
+# ---------------------------------------------------------------------------
+
+# Python bytecode and packaging output
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+wheels/
+
+# Test and tooling caches (.pytest_tmp is where pyproject.toml sends basetemp)
+.pytest_cache/
+.pytest_tmp/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments -- a machine's, never the project's
+.venv/
+.venv-*/
+venv/
+env/
+
+# Local GUI state: recent projects, preferences, and the Bilibili cookie typed on
+# the Settings page. That last one is a login credential.
+.blive-gui/
+settings.json
+
+# Credentials in any other shape
+.env
+.env.*
+cookies.json
+secrets.json
+*.pem
+*.key
+
+# PyInstaller: the work dir, every dist tree (dist, dist_rc, dist_v1.0.0), and a
+# spec left over from a rename
+build/
+build_*/
+dist/
+dist_*/
+*.spec.bak
+
+# Recorded and derived media: stream segments, transcripts, danmaku captures,
+# extracted clips, manual-review packages, probe evidence. Real broadcast data,
+# and personal data.
+data/
+recordings/
+bench/
+.m6-real-cpu/
+.m6-manual-review/
+.m6-cpu-asr-smoke/
+.probe-playurl/
+.dist-data-backup/
+
+# Scratch workspace: probe scripts, patch scripts, logs, screenshots, backups
+.scratch/
+
+# Benchmark scripts are source; what one machine's run wrote into results/ is not
+scripts/benchmarks/results/
+
+# Test dumps left in the project root by earlier local runs
+/*_out.txt
+/*_output.txt
+/i18n_*.txt
+
+# Logs, wherever they land
+*.log
+
+# Temporary directories
+tmp/
+temp/
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

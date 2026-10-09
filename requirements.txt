@@ -1,0 +1,11 @@
+# Orange BliveClip declares its dependencies in pyproject.toml, not in this file.
+#
+# The installable units are extras:
+#   pip install -e .            core CLI + pipeline (standard library only)
+#   pip install -e ".[gui]"     the desktop window (PySide6 + Fluent widgets)
+#   pip install -e ".[asr]"     speech-to-text for subtitles
+#   pip install -e ".[dev]"     pytest
+#
+# This file exists only for tooling that insists on reading requirements.txt, and it installs
+# the GUI extras by editable install so versions stay in one place (pyproject.toml).
+-e .[gui,dev]

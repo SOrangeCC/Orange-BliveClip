@@ -1,0 +1,121 @@
+{
+  "code": 200,
+  "message": "成功",
+  "data": {
+    "total": 8,
+    "offset": 0,
+    "limit": 8,
+    "hasMore": false,
+    "frame": {
+      "actors": [
+        {
+          "uid": 900000101,
+          "name": "tester-1"
+        },
+        {
+          "uid": 900000102,
+          "name": "tester-2"
+        },
+        {
+          "uid": 900000103,
+          "name": "tester-3"
+        },
+        {
+          "uid": 900000104,
+          "name": "tester-4"
+        },
+        {
+          "uid": 900000105,
+          "name": "tester-5"
+        },
+        {
+          "uid": 900000106,
+          "name": "tester-6"
+        }
+      ],
+      "roomEmojis": [
+        {
+          "name": "test-emoji_[room-hum]",
+          "resource": "/bfs/emote/0000000000000000000000000000000000000000.png"
+        }
+      ],
+      "records": [
+        {
+          "ts": 1786273788663,
+          "type": 11,
+          "uploadAccountId": 12,
+          "payloadKind": 9,
+          "payload": {
+            "text": "来自 tester-1"
+          }
+        },
+        {
+          "ts": 1786273788663,
+          "type": 11,
+          "uploadAccountId": 58,
+          "payloadKind": 9,
+          "payload": {
+            "text": "来自 tester-2"
+          }
+        },
+        {
+          "ts": 1786273788663,
+          "type": 0,
+          "actorId": 0,
+          "uploadAccountId": 12,
+          "payloadKind": 2,
+          "payload": {
+            "roomEmojiId": 0
+          }
+        },
+        {
+          "ts": 1786273788804,
+          "type": 0,
+          "actorId": 1,
+          "uploadAccountId": 12,
+          "payloadKind": 1,
+          "payload": {
+            "rawText": "11111"
+          }
+        },
+        {
+          "ts": 1786273789566,
+          "type": 0,
+          "actorId": 2,
+          "uploadAccountId": 12,
+          "payloadKind": 1,
+          "payload": {
+            "rawText": "开场了"
+          }
+        },
+        {
+          "ts": 178627379725,
+          "type": 4,
+          "actorId": 3,
+          "uploadAccountId": 12,
+          "payloadKind": 0
+        },
+        {
+          "ts": 1786273790276,
+          "type": 0,
+          "actorId": 4,
+          "uploadAccountId": 12,
+          "payloadKind": 1,
+          "payload": {
+            "rawText": "？"
+          }
+        },
+        {
+          "ts": 1786273791027,
+          "type": 0,
+          "actorId": 5,
+          "uploadAccountId": 12,
+          "payloadKind": 1,
+          "payload": {
+            "rawText": "哈哈哈哈哈哈哈哈"
+          }
+        }
+      ]
+    }
+  }
+}

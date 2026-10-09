@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "blive-clip"
+description = "Orange BliveClip - record Bilibili livestreams, then review and export highlight clips"
+readme = "README.md"
+# Python 3.14 is the only interpreter this project has ever been run on, so the range says
+# exactly that. It is not blocked by the GUI stack: PySide6 6.11 declares <3.15 and 6.12
+# declares <3.16, but 3.15 has never been run here, so it is not claimed.
+requires-python = ">=3.14,<3.15"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+keywords = ["bilibili", "livestream", "recording", "highlights", "pyside6", "ffmpeg"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Win32 (MS Windows)",
+  "Intended Audience :: End Users/Desktop",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Multimedia :: Video :: Capture",
+]
+# The CLI and the analysis core are stdlib-only on purpose; everything else is an extra.
+dependencies = []
+dynamic = ["version"]
+
+[project.optional-dependencies]
+# The desktop application. Install this extra to get the window: python -m app.gui
+gui = [
+  "PySide6>=6.11",
+  "PySide6-Fluent-Widgets>=1.11",
+  "PySideSix-Frameless-Window>=0.8.2",
+  "pywin32>=312; sys_platform == 'win32'",
+]
+# Speech-to-text for subtitles. Optional: everything else works without it.
+# Validated on CPU wheels; the CUDA build used during development was never benchmarked.
+asr = [
+  "numpy>=2.5",
+  "torch>=2.9",
+  "transformers>=5.17",
+]
+dev = [
+  "pytest>=9.1",
+]
+
+[project.scripts]
+blive-clip = "app.cli.main:main"
+
+[tool.setuptools.dynamic]
+# Single source of truth for the version: app/__init__.py.__version__. The packaging spec
+# reads the same value, so no second or third copy has to be kept in step by hand.
+version = { attr = "app.__version__" }
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.setuptools.package-data]
+"app.i18n" = ["*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --basetemp=.pytest_tmp"

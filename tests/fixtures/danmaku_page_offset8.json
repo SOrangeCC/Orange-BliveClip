@@ -1,0 +1,24 @@
+{
+  "code": 200,
+  "message": "成功",
+  "data": {
+    "total": 20,
+    "offset": 8,
+    "limit": 3,
+    "hasMore": true,
+    "frame": {
+      "actors": [
+        { "uid": 9990001, "name": "page-two-user-a" },
+        { "uid": 9990002, "name": "page-two-user-b" }
+      ],
+      "roomEmojis": [
+        { "name": "page2_emoji", "resource": "/bfs/emote/zzz.png" }
+      ],
+      "records": [
+        { "ts": 1786274939713, "type": 0, "actorId": 0, "uploadAccountId": 12, "payloadKind": 1, "payload": { "rawText": "hello page2 a" } },
+        { "ts": 1786274939773, "type": 0, "actorId": 1, "uploadAccountId": 12, "payloadKind": 1, "payload": { "rawText": "hello page2 b" } },
+        { "ts": 1786274939897, "type": 11, "uploadAccountId": 58, "payloadKind": 9, "payload": { "text": "来自 someone" } }
+      ]
+    }
+  }
+}

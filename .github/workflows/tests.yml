@@ -1,0 +1,54 @@
+name: tests
+
+# Runs the repository's own automated checks on every push and pull request.
+#
+# What is deliberately NOT here:
+#   * no real Bilibili room is contacted -- those tests are gated behind BLIVE_* environment
+#     variables and skip when they are unset, so this job has no secrets and reaches no live room;
+#   * no GPU and no speech-to-text environment: this job installs the gui extras only, so torch
+#     and transformers are absent, exactly as in the developer's .venv-gui; the transcription tests
+#     exercise the command builder and the on-disk contracts, they do not load a model;
+#   * no FFmpeg: the media-dependent integration tests carry their own shutil.which guard and skip.
+#
+# windows-latest because the product is a Windows desktop application; nothing in this project
+# claims a verified Linux build.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      # PySide6 without a display server; Qt still constructs real widgets.
+      QT_QPA_PLATFORM: offscreen
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          # requires-python is >=3.14,<3.15 in pyproject.toml; this is the interpreter the
+          # project is actually developed and tested against.
+          python-version: "3.14"
+
+      - name: Install the GUI extras and the dev tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[gui,dev]"
+
+      - name: Byte-compile the whole tree
+        run: python -m compileall -q app tests
+
+      - name: Run the test suite
+        # -rs prints the reason for every skip, so a silently disabled test shows up in the log.
+        run: python -m pytest -q -rs
