@@ -428,7 +428,10 @@ class ReviewPage(QWidget):
         self.session_choice.blockSignals(True)
         self.session_choice.clear()
         for entry in choices:
-            self.session_choice.addItem(_session_label(entry), str(entry.folder))
+            # `ComboBox` is a QPushButton subclass whose second positional argument is an icon,
+            # so the folder has to travel as userData by name or it is silently dropped.
+            self.session_choice.addItem(_session_label(entry),
+                                        userData=str(entry.folder))
         if choices:
             self.session_choice.setCurrentIndex(_choice_index(choices, keep))
         self.session_choice.blockSignals(False)

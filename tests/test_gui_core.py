@@ -8,6 +8,9 @@ the job runner are testable -- and used -- without a display.
 from __future__ import annotations
 
 import json
+import os
+import shutil
+import sys
 import threading
 import time
 from pathlib import Path
@@ -29,7 +32,15 @@ from app.gui.core.project import (
 )
 from app.gui.core.review_store import ReviewStoreError, open_package
 from app.gui.core.session import Session
-from app.gui.core.settings import Settings, load_settings, save_settings, settings_path
+from app.gui.core.settings import (
+    Settings,
+    app_folder,
+    bundled_tool,
+    load_settings,
+    media_command,
+    save_settings,
+    settings_path,
+)
 from app.gui.core.subtitles import (
     ForcedAlignSubtitleProvider,
     NoSubtitleProvider,
@@ -622,6 +633,61 @@ def test_settings_reject_unknown_keys_and_paths_survive_corruption(tmp_path):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("garbage", encoding="utf-8")
     assert load_settings(path).get("general", "recent_projects") == []
+
+
+# --- the media tool a packaged build runs --------------------------------------
+
+def test_running_from_source_has_nothing_bundled(monkeypatch):
+    """The repository keeps no ffmpeg beside its interpreter, so nothing is preferred."""
+    monkeypatch.setattr(sys, "frozen", False, raising=False)
+    assert app_folder() is None
+    assert bundled_tool("ffmpeg") is None
+    assert media_command(Settings(), "ffmpeg") == "ffmpeg"
+
+
+def test_a_package_prefers_the_copy_it_shipped(tmp_path, monkeypatch):
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "OrangeBliveClip.exe"))
+    (tmp_path / "ffmpeg.exe").write_bytes(b"stub")
+    assert app_folder() == tmp_path.resolve()
+    assert bundled_tool("ffmpeg") == str(tmp_path.resolve() / "ffmpeg.exe")
+    assert media_command(Settings(), "ffmpeg") == str(tmp_path.resolve() / "ffmpeg.exe")
+
+
+def test_a_package_without_the_tool_still_asks_for_it_by_name(tmp_path):
+    assert bundled_tool("ffmpeg", root=tmp_path) is None
+    assert media_command(Settings(), "ffmpeg", root=tmp_path) == "ffmpeg"
+
+
+def test_a_path_somebody_typed_is_left_alone(tmp_path):
+    (tmp_path / "ffmpeg.exe").write_bytes(b"stub")
+    settings = Settings()
+    settings.set("media", "ffmpeg", str(tmp_path.parent / "own" / "ffmpeg.exe"))
+    assert media_command(settings, "ffmpeg", root=tmp_path) == \
+        str(tmp_path.parent / "own" / "ffmpeg.exe")
+    settings.set("media", "ffmpeg", "ffmpeg-8.0")     # a command, not the default word
+    assert media_command(settings, "ffmpeg", root=tmp_path) == "ffmpeg-8.0"
+
+
+def test_a_package_puts_its_own_folder_first_on_path(tmp_path, monkeypatch):
+    """The in-process pipeline asks for ffmpeg by bare name, so the folder is what answers."""
+    from app.gui.main import prefer_bundled_tools
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "OrangeBliveClip.exe"))
+    monkeypatch.setenv("PATH", str(tmp_path.parent))
+    (tmp_path / "ffmpeg.exe").write_bytes(b"stub")
+    assert prefer_bundled_tools() == str(tmp_path.resolve())
+    assert os.environ["PATH"].split(os.pathsep)[0] == str(tmp_path.resolve())
+    # ``shutil.which`` hands back the PATHEXT spelling, which is uppercase on Windows.
+    assert str(shutil.which("ffmpeg")).lower() == str(tmp_path.resolve() / "ffmpeg.exe").lower()
+
+
+def test_a_source_run_leaves_the_environment_alone(monkeypatch):
+    from app.gui.main import prefer_bundled_tools
+    monkeypatch.setattr(sys, "frozen", False, raising=False)
+    before = os.environ.get("PATH", "")
+    assert prefer_bundled_tools() is None
+    assert os.environ.get("PATH", "") == before
 
 
 def test_subtitle_mode_state_names_the_reason():

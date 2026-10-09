@@ -60,7 +60,7 @@ from ..core.jobs import Job, JobContext, JobEvent
 from ..core.project import ProjectError, StageState, USER_STAGES, recording_session
 from ..core.session import Session
 from ..core.session_review import CELL_SECONDS, SessionTableJob
-from ..core.settings import SettingsError, save_settings
+from ..core.settings import SettingsError, media_command, save_settings
 from ..core.subtitles import (BURN_IN, NOT_REQUIRED, SIDECAR_ASS, SIDECAR_SRT,
                               supported_modes)
 from ... import __version__
@@ -887,7 +887,7 @@ class AnalysisPage(QWidget):
                 _tone(label, _STATE_TONES.get(state.status, "muted"))
 
     def _set_ffmpeg_line(self) -> None:
-        ffmpeg = str(self.session.settings.get("media", "ffmpeg"))
+        ffmpeg = media_command(self.session.settings, "ffmpeg")
         found = shutil.which(ffmpeg)
         if found:
             self.ffmpeg_label.setText(tr("ffmpeg_line_found", path=found))
@@ -1080,7 +1080,7 @@ class _ExportClipsJob(Job):
             folder / MANIFEST_NAME,
             output_dir,
             subtitle_mode=subtitle_mode,
-            ffmpeg=str(session.settings.get("media", "ffmpeg") or "ffmpeg"),
+            ffmpeg=media_command(session.settings, "ffmpeg"),
         )
 
     def start(self, ctx) -> Dict[str, Any]:

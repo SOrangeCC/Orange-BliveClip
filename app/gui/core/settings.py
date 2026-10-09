@@ -7,6 +7,7 @@ engine cannot honour yet, rather than accepting it and doing nothing.
 
 from __future__ import annotations
 
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
@@ -157,6 +158,49 @@ class Settings:
                     if key in merged[section]:
                         merged[section][key] = value
         return cls(sections=merged)
+
+
+def app_folder() -> Optional[Path]:
+    """The folder a packaged build was installed in, or None when running from source.
+
+    Source runs report None on purpose: the repository has no ffmpeg beside ``python.exe``, so
+    there is nothing bundled to prefer.
+    """
+    if not getattr(sys, "frozen", False):
+        return None
+    return Path(sys.executable).resolve().parent
+
+
+def bundled_tool(name: str, root: Optional[Path] = None) -> Optional[str]:
+    """The path of ``name`` shipped inside the package, or None if it is not there.
+
+    ``shutil.which`` looks in the current directory on Windows, so a packaged build started by
+    double-click finds its own ffmpeg only because its working directory happens to be its own
+    folder. Start the same exe from a shortcut with another "start in" folder, or from a shell
+    elsewhere, and that accident disappears: the tool is missing, or a different machine-wide
+    ffmpeg answers instead. Naming the copy we shipped removes the dependence.
+    """
+    folder = app_folder() if root is None else Path(root)
+    if folder is None:
+        return None
+    for candidate in (folder / f"{name}.exe", folder / name):
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
+def media_command(settings: "Settings", key: str,
+                  root: Optional[Path] = None) -> str:
+    """What to actually run for a ``media`` setting: a bundled copy beats a bare name.
+
+    Only the untouched default word triggers it. A value with a directory in it is a path
+    somebody chose -- ``D:\\ffmpeg\\bin\\ffmpeg.exe`` has ``ffmpeg.exe`` for a basename too, and
+    swapping that for our copy would silently override the choice they made.
+    """
+    value = str(settings.get("media", key) or key).strip()
+    if value.lower() in {key, f"{key}.exe"}:
+        return bundled_tool(key, root) or value
+    return value
 
 
 def settings_path(root: Path) -> Path:

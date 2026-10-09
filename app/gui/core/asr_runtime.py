@@ -130,6 +130,10 @@ def child_env(model: Path, root: Path, base: Optional[Dict[str, str]] = None
     env["HF_HUB_OFFLINE"] = "1"
     env["TRANSFORMERS_OFFLINE"] = "1"
     env[MODEL_ENV_VAR] = str(model)
+    # The child imports the unfrozen ``app/`` tree that ships beside the executable. Without
+    # this, the first transcription leaves ``__pycache__`` folders inside the installed package
+    # -- files the release verification says the bundle must not gain.
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
     # ffmpeg sits next to the executable; the child shells out to it to pull audio out.
     env["PATH"] = os.pathsep.join([str(root), env.get("PATH", "")])
     return env

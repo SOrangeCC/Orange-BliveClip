@@ -30,18 +30,38 @@ from PySide6.QtCore import QCoreApplication                       # noqa: E402
 from PySide6.QtWidgets import QApplication                       # noqa: E402
 
 from test_gui_core import LIVE, _project_root                    # noqa: E402
-from test_session_review import env                              # noqa: E402,F401
+from test_session_review import (                                # noqa: E402
+    ROOM as SESSION_ROOM,
+    SEG0 as SESSION_SEG0,
+    SEG1 as SESSION_SEG1,
+    SEG0_TIMES as SESSION_SEG0_TIMES,
+    SEG1_TIMES as SESSION_SEG1_TIMES,
+    SEG0_WINDOWS as SESSION_SEG0_WINDOWS,
+    SEG1_WINDOWS as SESSION_SEG1_WINDOWS,
+    _analysis_artifacts,
+    _manifest,
+    _row,
+    _segment,
+    _write_jsonl,
+    env,
+)
 from app.gui.core.jobs import Job                                # noqa: E402
 from app.gui.core.project import discover                        # noqa: E402
 from app.gui.core.review_store import open_package               # noqa: E402
 from app.gui.core.session import Session                         # noqa: E402
-from app.gui.core.settings import load_settings                  # noqa: E402
+from app.gui.core.settings import (                              # noqa: E402
+    Settings,
+    load_settings,
+    save_settings,
+    settings_path,
+)
 from app.gui.qt.jobs_qt import JobBridge                         # noqa: E402
 from app.gui.qt.main_window import NAV_ITEMS, MainWindow         # noqa: E402
 from app.gui.qt.pages import ApplyReviewJob, ExportPage          # noqa: E402
+from app.gui.qt.recording_page import analysis_root, recordings_root  # noqa: E402
 from app.gui.qt.player import MediaEngine                        # noqa: E402
 from app.gui.qt.widgets import VideoPlayerPanel                  # noqa: E402
-from app.i18n import tr                                          # noqa: E402
+from app.i18n import get_language, set_language, tr              # noqa: E402
 
 
 # --- fixtures and helpers ------------------------------------------------------
@@ -191,6 +211,38 @@ def test_a_window_without_a_project_still_opens(tmp_path, qapp):
     win.deleteLater()
 
 
+def test_launching_uses_the_language_of_the_project_it_opened(tmp_path, qapp, monkeypatch):
+    """The language is read after the project opens, from that project's own settings file.
+
+    Read earlier, it comes from whatever folder the app happened to be started in: the window
+    builds in one language and the settings page then switches it under the labels that are
+    already on screen, which is the half-translated page this guards against.
+    """
+    from app.gui import main as gui_main
+    built = _project_root(tmp_path)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    save_settings(Settings.from_dict({"general": {"ui_language": "zh_CN"}}),
+                  settings_path(elsewhere))
+    save_settings(Settings.from_dict({"general": {"ui_language": "en_US"}}),
+                  settings_path(built["root"]))
+    set_language("zh_CN")
+    monkeypatch.chdir(elsewhere)
+    assert gui_main.run([str(built["root"]), "--selftest"]) == 0
+    assert get_language() == "en_US"
+
+
+def test_the_selftest_line_names_the_media_command_it_would_run(tmp_path, qapp, capsys):
+    from app.gui import main as gui_main
+    built = _project_root(tmp_path)
+    assert gui_main.run([str(built["root"]), "--selftest"]) == 0
+    out = capsys.readouterr().out
+    # Running from source there is nothing bundled to prefer, so the default word comes back.
+    # In a package the same line carries the exe-adjacent path instead -- that is what the
+    # release check reads.
+    assert "ffmpeg=ffmpeg" in out and "ffprobe=ffprobe" in out
+
+
 def test_status_line_reports_the_project_and_candidate_count(window):
     assert LIVE in window.statusBar().currentMessage()
     assert "3 candidates" in window.statusBar().currentMessage()
@@ -306,6 +358,54 @@ def test_previous_and_next_walk_the_machine_order(window):
     assert page.selected_id == ids[0]
     page.step_previous()               # clamped at the first row
     assert page.selected_id == ids[0]
+
+
+# --- the session table picker --------------------------------------------------
+
+def _recorded_session(window) -> Path:
+    """A stopped, fully analyzed two-segment session, placed where a recorder leaves one.
+
+    The picker is built from disk, so the fixture has to be a real session folder with a real
+    manifest -- a mock would test the widget but not the discovery it depends on.
+    """
+    folder = recordings_root(window.session) / f"r{SESSION_ROOM}-20261005T120000"
+    _manifest(folder, [_segment(0, SESSION_SEG0), _segment(1, SESSION_SEG1)]).save()
+    (folder / "segments").mkdir(parents=True, exist_ok=True)
+    for index in (0, 1):
+        (folder / "segments" / f"segment_{index:06d}.mkv").write_bytes(b"mkv")
+    _write_jsonl(folder / "danmaku" / "session.jsonl",
+                 [_row(seq, t) for seq, t in enumerate(SESSION_SEG0_TIMES + SESSION_SEG1_TIMES)])
+    for index, (times, windows) in enumerate(((SESSION_SEG0_TIMES, SESSION_SEG0_WINDOWS),
+                                              (SESSION_SEG1_TIMES, SESSION_SEG1_WINDOWS))):
+        _analysis_artifacts(analysis_root(window.session), index, times, windows)
+    return folder
+
+
+def test_the_session_picker_carries_its_folder(window):
+    """A row of the picker has to hand back the folder it names, not only its label.
+
+    ``ComboBox.addItem`` takes an icon as its second positional argument, so a folder passed
+    that way is dropped and every later read of ``currentData()`` is None.
+    """
+    folder = _recorded_session(window)
+    page = window.review_page
+    page.refresh()
+    assert page.session_choice.count() == 1
+    assert page.session_choice.itemData(0) == str(folder)
+    choice = page._current_choice()
+    assert choice is not None and choice.folder == folder
+    assert page.build_button.isEnabled()
+
+
+def test_the_build_button_writes_the_session_table(window):
+    folder = _recorded_session(window)
+    page = window.review_page
+    page.refresh()
+    page.build_button.click()
+    built = _wait(lambda: (folder / "review" / "review.json").is_file(), timeout=20.0)
+    assert built, f"the button wrote no table; it said: {page.controls.message.text()}"
+    assert _wait(lambda: page.session.package is not None
+                 and page.session.package.path.parent == folder / "review", timeout=10.0)
 
 
 # --- the other pages -----------------------------------------------------------

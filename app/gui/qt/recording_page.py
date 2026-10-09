@@ -70,6 +70,7 @@ from qfluentwidgets import (
 )
 
 from ...clips.extract import ffprobe_duration
+from ..core.settings import media_command
 from ...i18n import tr
 from ...recording.backends import FFmpegRecordingBackend
 from ...recording.bilibili import BilibiliStreamResolver
@@ -250,7 +251,7 @@ def build_controller(session: Session, bridge: JobBridge) -> RecordController:
     api = settings.api_settings()
     return RecordController(
         BilibiliStreamResolver(api),
-        FFmpegRecordingBackend(str(settings.get("media", "ffmpeg"))),
+        FFmpegRecordingBackend(media_command(settings, "ffmpeg")),
         recordings_root=recordings_root(session),
         runner=bridge.runner,
         segment=str(settings.get("recording", "segment")),
@@ -281,7 +282,7 @@ def build_importer(session: Session, bridge: JobBridge) -> ReplayImporter:
         runner=bridge.runner,
         settings=api,
         probe=lambda video: ffprobe_duration(
-            video, ffprobe=str(settings.get("media", "ffprobe"))),
+            video, ffprobe=media_command(settings, "ffprobe")),
     )
 
 

@@ -9,7 +9,10 @@ exited badly or was cancelled mid-segment.
 from __future__ import annotations
 
 import json
+import os
 import shutil
+import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -210,6 +213,38 @@ def test_the_child_is_told_to_stay_offline_and_where_the_weights_are(app_dir: Pa
     assert env["PYTHONIOENCODING"] == "utf-8"
     # ffmpeg ships beside the executable; the child shells out to it for the audio.
     assert env["PATH"].startswith(str(app_dir))
+
+
+def test_the_child_is_told_not_to_write_bytecode(app_dir: Path) -> None:
+    env = child_env(app_dir / MODELS_DIRNAME / MODEL_DIRNAME, app_dir, base={})
+    assert env["PYTHONDONTWRITEBYTECODE"] == "1"
+
+
+def test_a_real_child_leaves_no_pycache_in_the_package(tmp_path: Path) -> None:
+    """The proof, with its own control: an interpreter asked politely writes nothing.
+
+    The shipped package carries an unpacked ``app/`` for the ASR child to import, and release
+    verification expects that tree to stay exactly as it was built. This is the one test here
+    that starts a real interpreter -- no torch, no CLI, just an import.
+    """
+    root = tmp_path / "OrangeBliveClip"
+    (root / "app").mkdir(parents=True)
+    (root / "app" / "__init__.py").write_text("", encoding="utf-8")
+    (root / "app" / "mod.py").write_text("VALUE = 1\n", encoding="utf-8")
+    script = (f"import sys; sys.path.insert(0, {str(root)!r}); "
+              f"import app.mod; print(app.mod.VALUE)")
+
+    child = subprocess.run([sys.executable, "-c", script], cwd=str(root),
+                           env=child_env(tmp_path / "model", root, base=dict(os.environ)),
+                           capture_output=True, text=True, check=True)
+    assert child.stdout.strip() == "1"
+    assert not list(root.rglob("__pycache__")), "the child wrote into the installed package"
+
+    plain = dict(os.environ)
+    plain.pop("PYTHONDONTWRITEBYTECODE", None)
+    subprocess.run([sys.executable, "-c", script], cwd=str(root), env=plain,
+                   capture_output=True, text=True, check=True)
+    assert list(root.rglob("__pycache__")), "the control left nothing, so the check proves nil"
 
 
 # --- which segments are work ---------------------------------------------------------
