@@ -15,9 +15,10 @@ strong enough to support a claim, the row says so and the item is repeated under
 |---|---|
 | **Committed into this repository** | nothing — no third-party source or binary is vendored |
 | **Installed by the package manager when you follow the README** | PySide6 stack, QFluentWidgets stack, pywin32, NumPy, PyTorch, Transformers and their transitive Python dependencies |
-| **Expected to already be on the machine, found on `PATH`** | FFmpeg (`ffmpeg`, `ffprobe`) |
-| **Downloaded separately by the user; never committed** | Qwen3-ASR model weights |
+| **Copied into the full release bundle (`dist_release_candidate_1.0.0/`)** | the PyInstaller-frozen GUI, a CPython 3.14.7 interpreter together with the 46 distributions of the ASR environment, the Qwen3-ASR checkpoint, and `ffmpeg.exe` / `ffprobe.exe`. Those folders are build output; they are not committed, and a person who builds from source assembles them instead. |
+| **Expected on the machine when running from source** | FFmpeg (`ffmpeg`, `ffprobe`) found on `PATH` |
 | **Only ever run on a developer machine** | pytest, setuptools, PyInstaller |
+
 
 ## Python runtime — GUI
 
@@ -46,6 +47,23 @@ Imported directly by `app/asr/`.
 `modelscope` is how the weights were fetched on the developer machine. It is a convenience of that
 machine, not a declared dependency of this repository.
 
+### The interpreter inside the release bundle
+
+The staged `asr-runtime/` is deliberately **not** a copy of `.venv-asr`. On Windows a copied venv
+keeps only a 255 KB launcher stub at `Scripts/python.exe`, and that stub reads an absolute `home`
+from its own `pyvenv.cfg` — the path on the machine that built it — so the same folder on another
+disk fails to start. The bundle therefore ships a relocated plain interpreter instead:
+`Scripts/python.exe` beside `python3.dll` / `python314.dll`, the standard library in `Lib/`, the 46
+distributions above in `Lib/site-packages`, and no `pyvenv.cfg`. The app looks for exactly
+`asr-runtime/Scripts/python.exe`, so this changes the tree, not the resolution order.
+
+| Item | Value |
+|---|---|
+| Component | CPython 3.14.7 (the interpreter the ASR environment was built against) |
+| Licence | Python Software Foundation licence |
+| Licence text that travels with it | `asr-runtime/LICENSE-Python.txt`, 35,407 bytes, copied from the interpreter's own `LICENSE.txt` |
+| Tcl/Tk, `Doc/`, the installer's own `Lib/site-packages` | not copied — the runtime's third-party set is exactly the ASR environment's |
+
 ## FFmpeg
 
 `app/asr/audio.py`, `app/clips/extract.py` and `app/recording/backends.py` shell out to `ffmpeg` /
@@ -56,26 +74,28 @@ hard-coded.
 | Item | Value |
 |---|---|
 | Build used for validation | `ffmpeg version 9.0.2-essentials_build-www.gyan.dev` |
-| How the program finds it | `shutil.which("ffmpeg")` on `PATH`. The validated machine keeps the executable in a system-wide `ffmpeg\bin` folder; nothing in this project requires that location. |
+| How the program finds it | `shutil.which("ffmpeg")`, then the spawned process resolves it through the normal Windows search order, which starts at the application directory. Running from source expects `ffmpeg` and `ffprobe` on `PATH`; in the release bundle the two binaries sit next to `OrangeBliveClip.exe`, and the ASR child additionally gets that folder first on its `PATH` (`child_env`). |
 | Licence terms | The build's own configuration banner contains `--enable-gpl --enable-version3`, so **this binary is GPL version 3 (or later)**, not the LGPL default: it is configured with GPL-only libraries such as `libx264`, `libx265`, `libxvid`, `libass` and `libzimg`. |
 | Relation to this program | separate process, argument-vector interface. The WAV/MP4/SRT files it writes are the user's own recordings, not a work produced by combining FFmpeg's code with ours. |
-| What you do | install FFmpeg yourself. Any build works as long as `ffmpeg` and `ffprobe` resolve on `PATH`. |
-| As the developer shipped it | the distribution folder additionally holds copies of `ffmpeg.exe` and `ffprobe.exe` staged next to the application, which is exactly the bundling case review item 1 below describes. |
+| What you do when running from source | install FFmpeg yourself. Any build works as long as `ffmpeg` and `ffprobe` resolve on `PATH`. |
+| As the release bundle ships it | `ffmpeg.exe` and `ffprobe.exe` are copied next to the application. That is distribution of GPL-3 object code and it is exactly review item 1 below — the corresponding-source obligation travels with the folder. |
 
 ## Qwen3-ASR model weights
 
-**Model weights are not included in this repository.**
+**Model weights are not included in this repository.** The full release bundle does carry a copy,
+under `models/Qwen3-ASR-1.7B-hf/` beside the executable.
 
 | Item | Value |
 |---|---|
 | Model used for validation | `Qwen3-ASR-1.7B-hf`, kept outside the project directory on the developer machine |
-| Weight file measured locally | `model.safetensors`, about 3.9 GB |
+| Weight file measured locally | `model.safetensors`, 4,076,193,080 bytes (3.81 GiB) |
 | Licence stated by the model card | `README.md` front matter declares `license: apache-2.0`, alongside `pipeline_tag: automatic-speech-recognition` and `library_name: transformers` |
-| Licence file shipped next to the weights | **none.** The directory holds `README.md`, `config.json`, `generation_config.json`, `processor_config.json`, `tokenizer.json`, `tokenizer_config.json`, `chat_template.jinja`, `.gitattributes` and the weights — no `LICENSE` or `NOTICE` file. |
+| Licence file shipped next to the weights | **none.** The directory holds `README.md`, `config.json`, `generation_config.json`, `processor_config.json`, `tokenizer.json`, `tokenizer_config.json`, `chat_template.jinja`, `.gitattributes` and the weights — no `LICENSE` or `NOTICE` file. The model card travels with them, so the declared `apache-2.0` is the only licence statement a recipient of the bundle gets. |
 
 Because the only licence statement is a metadata field in a downloaded README, this repository
 makes no claim about the terms of the weights and does not describe them as free for any purpose.
 Fetch the weights from upstream yourself and read the licence presented there at that moment.
+
 
 ## Developer tooling (not distributed)
 
@@ -92,19 +112,27 @@ Used to test or package on a developer machine. A user following the README neve
 
 Points a distributor must settle. They are recorded here rather than answered with a guess:
 
-1. **Bundling FFmpeg into a packaged build.** Shipping `ffmpeg.exe` next to the application means
-   distributing GPL-3 object code, and the GPL-3 corresponding-source obligation then applies to
-   that binary. This repository does not bundle it; the question only becomes live for an installer
-   or a frozen `.exe`. **Open decision — legal check needed at packaging time.**
-2. **Bundling a PyTorch runtime.** The composite `LICENSE` inside the `torch` wheel enumerates
-   bundled components under several licences, including GPL-referencing passages. Installing
-   `torch` from PyPI into the user's own environment leaves that chain with the user; embedding a
-   torch runtime in an installer would require reproducing those notices. **Open decision.**
+1. **Bundling FFmpeg into a packaged build.** Live for `dist_release_candidate_1.0.0/`, which puts
+   `ffmpeg.exe` and `ffprobe.exe` next to the application. Shipping them is distribution of GPL-3
+   object code, and GPL-3 §6 then applies to that binary: a recipient has to be able to get its
+   corresponding source. What the bundle does today is name the build
+   (`9.0.2-essentials_build-www.gyan.dev`) in this file; what it does **not** do is carry FFmpeg's
+   source or a written offer. **Open decision — settle the source route before handing the folder
+   to anyone outside internal testing.** Running from source is unaffected: that route takes
+   FFmpeg from `PATH`.
+2. **Bundling a PyTorch runtime.** Live for the same bundle: `asr-runtime/Lib/site-packages/` holds
+   torch 2.9.1+cu128 and its 45 companion distributions. The composite `LICENSE` inside the `torch`
+   wheel (540,626 bytes) enumerates bundled components under several licences, including
+   GPL-referencing passages, and it is copied along with the package directory, so a recipient gets
+   the notice text itself. **Open decision — confirm that shipping the wheel's own notice files
+   satisfies each component's redistribution clause; this file does not claim it does.**
 3. **Qwen3-ASR weight terms.** The model card says `apache-2.0`, no licence file travels with the
    weights, and upstream may attach further conditions (an acceptable-use policy, or a trademark
-   policy on the “Qwen” name). **Confirm from the upstream model page before any README, release
-   note or description states what the model may be used for.** Nothing in this repository asserts
-   that the whole stack is free for unrestricted commercial use.
+   policy on the “Qwen” name). The full bundle ships the checkpoint, so this is no longer theoretical
+   for it. **Confirm from the upstream model page before any README, release note or description
+   states what the model may be used for.** Nothing in this repository asserts that the whole stack
+   is free for unrestricted commercial use.
+
 4. **Qt trademark.** PySide6 is Qt for Python; Qt is a registered trademark of Qt Company Ltd.
    Product naming and artwork must not imply endorsement. Not a licence conflict; recorded for
    completeness.

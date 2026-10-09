@@ -475,18 +475,36 @@ command. The name a person sees is
 without the space, because a spaced exe name has to be quoted in every shortcut and script
 that touches it.
 
-The exe alone is not the product. Transcription needs torch and a 3.9 GB checkpoint, and the
-GUI build deliberately carries neither, so the folder beside the exe holds four more things
-(`.scratch/bundle_sync.py` stages them; they are not PyInstaller's job):
+The exe alone is not the product. Transcription needs torch and a 3.81 GiB checkpoint, and the
+GUI build deliberately carries neither, so the folder beside the exe holds four more things. They
+are staged after the build (copying them is not PyInstaller's job), and none of
+`recordings/`, `data/`, `project.json` or `.blive-gui/` is ever copied in -- a release folder
+carries no session of the machine that built it:
 
 ```
-OrangeBliveClip/
-├─ OrangeBliveClip.exe + _internal/          the frozen GUI (~144 MB)
-├─ ffmpeg.exe / ffprobe.exe                  ~100 MB each (9.0.2 essentials)
-├─ app/                                      101 .py files, UNFROZEN
-├─ asr-runtime/Scripts/python.exe            35,306 files, 4.63 GiB -- a copy of .venv-asr
-└─ models/Qwen3-ASR-1.7B-hf/                 10 files, 3.81 GiB
+OrangeBliveClip/                                38,888 files, 8.85 GiB
+├─ OrangeBliveClip.exe + _internal/             the frozen GUI (364 files, 0.14 GiB)
+├─ ffmpeg.exe / ffprobe.exe                     100.5 / 100.4 MiB (9.0.2 essentials)
+├─ app/                                         101 .py files (151 files), UNFROZEN
+├─ asr-runtime/                                 38,395 files, 4.70 GiB
+│  ├─ Scripts/python.exe                        + python3.dll, python314.dll, vcruntime140*.dll
+│  ├─ Lib/ DLLs/ include/ libs/                 the standard library of CPython 3.14.7
+│  ├─ Lib/site-packages/                        torch + 45 companions (35,267 files, 4.62 GiB)
+│  └─ LICENSE-Python.txt                        the interpreter's own licence
+├─ models/Qwen3-ASR-1.7B-hf/                    10 files, 3.81 GiB
+└─ LICENSE, THIRD_PARTY_NOTICES.md, README.md, CHANGELOG.md, CONTRIBUTING.md, SECURITY.md, docs/
 ```
+
+`asr-runtime/` is **not** a copied virtualenv, and that is the one packaging fact most likely to be
+re-broken. On Windows `python -m venv` leaves `Scripts/python.exe` as a 255 KB launcher stub whose
+`pyvenv.cfg` records an absolute `home` -- the path of the interpreter on the machine that built it.
+Copy such a venv to another disk and the stub exits 103 with `did not find executable at`, so the
+GUI's 「转录语音」 button dies on the recipient's machine while working perfectly on the builder's.
+The staged tree therefore carries a plain relocated interpreter: the real `python.exe` and its DLLs
+in `Scripts/`, the standard library in `Lib/`, the ASR environment's packages in
+`Lib/site-packages`, and no `pyvenv.cfg`. CPython then derives its prefix from the executable's own
+parent folder, which is why the app's search path (`asr-runtime/Scripts/python.exe`) did not have to
+change.
 
 `app/` is the part a reader always trips over. The GUI does not implement the pipeline twice:
 `SessionAsrJob` starts `<exe>/asr-runtime/Scripts/python.exe -m app.cli.main run-pipeline …`
@@ -499,7 +517,18 @@ the same code the command line uses. Hence the two rules:
   naming the folder (Analysis page, §6).
 - The child's `PATH` gets the exe folder first (`child_env`), which is why FFmpeg belongs
   beside the exe: the ASR stage shells out to it to pull audio out of the segment. The GUI's
-  own media steps still resolve FFmpeg from 设置 → 媒体 or PATH, as before.
+  own media steps go through `media_command` (`app/gui/core/settings.py`), which hands back the
+  exe-adjacent `ffmpeg.exe` whenever the setting still holds the bare default word, and the
+  window starts with `prefer_bundled_tools()` (`app/gui/main.py`), which puts the exe folder
+  first on *this process's* `PATH` so the in-process pipeline -- which asks for `ffmpeg` by
+  name -- reaches the shipped copy too. A path someone typed in 设置 → 媒体 is never
+  overridden, no machine-wide PATH is modified, and an installed FFmpeg is left alone. Before
+  both of these the packaged FFmpeg was found only because a double-click happens to start the
+  exe with its own folder as the working directory, and `shutil.which` searches the current
+  directory on Windows.
+- `child_env` also sets `PYTHONDONTWRITEBYTECODE=1`. Without it the child imports the unpacked
+  `app/` tree and leaves `__pycache__` folders inside the installed package, so an installed
+  copy would no longer match the tree release verification compares against the repository.
 
 Model resolution does **not** require `models/`: the search order is the Settings value, then
 `<exe>/models/Qwen3-ASR-1.7B-hf`, then `~/models/Qwen3-ASR-1.7B-hf`. The last one is what lets
@@ -533,5 +562,53 @@ same job class from a script, so the GUI's own click path is covered by tests, n
 any CUDA run at all; and importing either interchange file into Premiere 26.3.0 -- the real
 import is opt-in (`BLIVE_VALIDATE_PREMIERE=1`) and has never been executed here. The bundle is
 unsigned, is not an installer, and hour-long sessions have not been recorded into it.
+
+### 2026-10-09: the full release bundle, measured
+
+`dist_release_candidate_1.0.0_fix1/OrangeBliveClip` -- 38,888 files, 8.85 GiB, the GUI exe plus the
+ASR runtime, the Qwen3-ASR weights and FFmpeg staged beside it. Verified by
+`.scratch`-hosted probes (`verify_release_bundle.py`, `verify_release_asr.py`,
+`verify_release_relocation.py`, `verify_release_window.py`) plus one inline export run; the
+workspace scripts are argv-parameterised so a new candidate never overwrites this evidence.
+
+Proven on this bundle:
+
+- Windows version resource on the exe: FileVersion/ProductVersion `1.0.0.0`, ProductName
+  「Orange BliveClip」.
+- The bundle's unfrozen `app/` is byte-identical to the repository's current source (101 `.py`
+  files, same set, same hashes), and the i18n catalogs carry 527 keys per language.
+- FFmpeg: with `C:\ffmpeg\bin` removed from PATH and the probe's cwd set to `%TEMP%`, both
+  `ffmpeg` and `ffprobe` resolve to files inside the bundle. The running exe reports the same in
+  its own `--selftest` line.
+- The Review page's 生成整场表 button, clicked in the frozen window, wrote the five review files
+  and produced a two-row table (「已有表」 badge on re-open). This is the path the ComboBox
+  `userData` defect used to break.
+- 播放 decoded real frames: the timer advanced to 00:00:02, 暂停 stopped it, and the 60.0--60.3 s
+  row honestly reported `end of media` rather than a silent freeze.
+- All six pages build and the 设置 round-trip writes and reads back; the exe exits 0.
+- ASR: the bundle's own runtime transcribed the bundle's own recording in 40 s on CPU,
+  `asr_status.json` `{"status":"done"}`, and the same runtime still imports torch after the
+  `asr-runtime/` tree is renamed to another path and back. No `pyvenv.cfg` in the staged runtime.
+- Export: a `selected` decision + the bundle's unfrozen `app/export/` + the bundle's `ffmpeg.exe`
+  produced `clip_001.mp4` (8,283,248 bytes, h264 1280x720 + aac, 60.048 s, ffprobe exit 0) and
+  `clip_001.srt` (218 bytes, one cue `00:00:00,000 --> 00:00:49,726`),
+  `{"total_clips": 1, "completed_clips": 1, "state": "completed"}`.
+
+Not claimed for this bundle: any CUDA run (every ASR number above is CPU); the player's audio ever
+being heard by a person; the 1080P/cookie recording path; adjusted-window (manually edited range)
+export; a real Premiere 26.3.0 import of either interchange file; a person pressing 转录语音 or
+导出切片 inside the frozen window (the probes call the same job classes from scripts -- the click
+paths are covered by tests); the export run above used a temp project and temp output, so it is a
+program-level proof, not a button click. The exe is unsigned, is not an installer, has never been
+unpacked and run on a clean machine, and the bundle is not yet distributed by anything except this
+folder.
+
+One discipline note, because the probes changed the bundle and then were reconciled: the static
+probe left 11 `__pycache__` folders (46 `.pyc`) and the export run left 12 (49 `.pyc`) inside the
+bundle's `app/`. Both sets were attributed by location and creation time, listed, and deleted; the
+bundle was recounted to exactly 38,888 files, and `asr_runtime.child_env()` now sets
+`PYTHONDONTWRITEBYTECODE=1` so the product -- and any probe that reuses it -- cannot repeat that.
+The 12,706 `.pyc` under `asr-runtime/Lib/site-packages` belong to the staged interpreter and were
+left untouched.
 
 
