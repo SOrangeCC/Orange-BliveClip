@@ -482,16 +482,17 @@ are staged after the build (copying them is not PyInstaller's job), and none of
 carries no session of the machine that built it:
 
 ```
-OrangeBliveClip/                                38,888 files, 8.85 GiB
+OrangeBliveClip/                                38,890 files, 8.85 GiB
 ├─ OrangeBliveClip.exe + _internal/             the frozen GUI (364 files, 0.14 GiB)
 ├─ ffmpeg.exe / ffprobe.exe                     100.5 / 100.4 MiB (9.0.2 essentials)
-├─ app/                                         101 .py files (151 files), UNFROZEN
-├─ asr-runtime/                                 38,395 files, 4.70 GiB
+├─ app/                                         101 .py files (103 files), UNFROZEN
+├─ asr-runtime/                                 38,396 files, 4.70 GiB (+ LICENSE-Apache-2.0.txt)
 │  ├─ Scripts/python.exe                        + python3.dll, python314.dll, vcruntime140*.dll
 │  ├─ Lib/ DLLs/ include/ libs/                 the standard library of CPython 3.14.7
 │  ├─ Lib/site-packages/                        torch + 45 companions (35,267 files, 4.62 GiB)
-│  └─ LICENSE-Python.txt                        the interpreter's own licence
-├─ models/Qwen3-ASR-1.7B-hf/                    10 files, 3.81 GiB
+│  └─ LICENSE-Python.txt                        the interpreter's own licence, plus
+│                                               LICENSE-Apache-2.0.txt for tokenizers
+├─ models/Qwen3-ASR-1.7B-hf/                    11 files, 3.81 GiB (Apache-2.0 in LICENSE)
 └─ LICENSE, THIRD_PARTY_NOTICES.md, README.md, CHANGELOG.md, CONTRIBUTING.md, SECURITY.md, docs/
 ```
 
@@ -565,7 +566,7 @@ unsigned, is not an installer, and hour-long sessions have not been recorded int
 
 ### 2026-10-09: the full release bundle, measured
 
-`dist_release_candidate_1.0.0_fix1/OrangeBliveClip` -- 38,888 files, 8.85 GiB, the GUI exe plus the
+`dist_release_candidate_1.0.0_fix1/OrangeBliveClip` -- 38,890 files, 8.85 GiB, the GUI exe plus the
 ASR runtime, the Qwen3-ASR weights and FFmpeg staged beside it. Verified by
 `.scratch`-hosted probes (`verify_release_bundle.py`, `verify_release_asr.py`,
 `verify_release_relocation.py`, `verify_release_window.py`) plus one inline export run; the
@@ -610,5 +611,12 @@ bundle was recounted to exactly 38,888 files, and `asr_runtime.child_env()` now 
 `PYTHONDONTWRITEBYTECODE=1` so the product -- and any probe that reuses it -- cannot repeat that.
 The 12,706 `.pyc` under `asr-runtime/Lib/site-packages` belong to the staged interpreter and were
 left untouched.
+
+Later the same day the licence audit added two files and touched nothing else, which is why the
+bundle now counts 38,890: `asr-runtime/LICENSE-Apache-2.0.txt` (tokenizers' wheel ships no licence
+text of its own) and `models/Qwen3-ASR-1.7B-hf/LICENSE` (the Apache-2.0 text for the checkpoint,
+whose upstream repository likewise carries none). `THIRD_PARTY_NOTICES.md` gained the GPL-3 §6b
+written offer for the two FFmpeg binaries, and each of the three items now records the evidence
+behind it instead of an open question.
 
 

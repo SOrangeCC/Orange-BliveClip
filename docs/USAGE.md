@@ -293,12 +293,12 @@ OrangeBliveClip\
 ├─ app\                                 **未冻结的源码树**：子进程 cwd 定在这里跑 `-m app.cli.main`
 ├─ asr-runtime\Scripts\python.exe       带 torch 的那个 Python
 │  └─ Lib\ DLLs\ Lib\site-packages\     它自己的标准库 + torch 等 46 个包
-└─ models\Qwen3-ASR-1.7B-hf\           本地权重
+└─ models\Qwen3-ASR-1.7B-hf\           本地权重 + LICENSE（Apache-2.0 原文）
 ```
 
-- 这一套实测多大：`app\` 101 个 .py（连其他文件共 151 个），`asr-runtime\` 38,395 个文件、
+- 这一套实测多大：`app\` 101 个 .py（连其他文件共 103 个），`asr-runtime\` 38,396 个文件、
   4.70 GB（其中 `Lib\site-packages\` 4.62 GB），`models\Qwen3-ASR-1.7B-hf\` 3.81 GB ——
-  整个文件夹 38,888 个文件、8.85 GB，语音那两样占九成。
+  整个文件夹 38,890 个文件、8.85 GB，语音那两样占九成。
 - `asr-runtime\` **不是**虚拟环境的拷贝，这是打包最容易踩回来的一脚。Windows 上
   `python -m venv` 建的 `Scripts\python.exe` 只是个 255 KB 的启动壳，`pyvenv.cfg` 里写死了建它时
   那台机器上的绝对路径，换一块盘就退出码 103、`did not find executable at`。所以发布包里放的是

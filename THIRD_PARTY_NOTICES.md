@@ -15,7 +15,7 @@ strong enough to support a claim, the row says so and the item is repeated under
 |---|---|
 | **Committed into this repository** | nothing — no third-party source or binary is vendored |
 | **Installed by the package manager when you follow the README** | PySide6 stack, QFluentWidgets stack, pywin32, NumPy, PyTorch, Transformers and their transitive Python dependencies |
-| **Copied into the full release bundle (`dist_release_candidate_1.0.0/`)** | the PyInstaller-frozen GUI, a CPython 3.14.7 interpreter together with the 46 distributions of the ASR environment, the Qwen3-ASR checkpoint, and `ffmpeg.exe` / `ffprobe.exe`. Those folders are build output; they are not committed, and a person who builds from source assembles them instead. |
+| **Copied into the full release bundle** | the PyInstaller-frozen GUI, a CPython 3.14.7 interpreter together with the 46 distributions of the ASR environment, the Qwen3-ASR checkpoint with its Apache-2.0 text, and `ffmpeg.exe` / `ffprobe.exe`. Those folders are build output; they are not committed, and a person who builds from source assembles them instead. |
 | **Expected on the machine when running from source** | FFmpeg (`ffmpeg`, `ffprobe`) found on `PATH` |
 | **Only ever run on a developer machine** | pytest, setuptools, PyInstaller |
 
@@ -73,12 +73,14 @@ hard-coded.
 
 | Item | Value |
 |---|---|
-| Build used for validation | `ffmpeg version 9.0.2-essentials_build-www.gyan.dev` |
-| How the program finds it | `shutil.which("ffmpeg")`, then the spawned process resolves it through the normal Windows search order, which starts at the application directory. Running from source expects `ffmpeg` and `ffprobe` on `PATH`; in the release bundle the two binaries sit next to `OrangeBliveClip.exe`, and the ASR child additionally gets that folder first on its `PATH` (`child_env`). |
-| Licence terms | The build's own configuration banner contains `--enable-gpl --enable-version3`, so **this binary is GPL version 3 (or later)**, not the LGPL default: it is configured with GPL-only libraries such as `libx264`, `libx265`, `libxvid`, `libass` and `libzimg`. |
+| Build used for validation | `ffmpeg version 9.0.2-essentials_build-www.gyan.dev`, built 2026-09-19 |
+| Its own configuration banner | `--enable-gpl --enable-version3 --enable-static --enable-libx264 --enable-libx265 --enable-libxvid --enable-libass --enable-libzimg …` (the full string is printed by `ffmpeg.exe -version`) |
+| How the program finds it | In the release bundle the two binaries sit next to `OrangeBliveClip.exe` and are named explicitly (`media_command`, `prefer_bundled_tools`); the ASR child gets that folder first on its `PATH` (`child_env`). Running from source uses `shutil.which`, i.e. `PATH`. |
+| Licence terms | Because the banner carries `--enable-gpl --enable-version3`, **this binary is GPL version 3 (or later)**, not the LGPL default, and it is a *static* build, so the LGPL's dynamic-linking concession is not available either. |
 | Relation to this program | separate process, argument-vector interface. The WAV/MP4/SRT files it writes are the user's own recordings, not a work produced by combining FFmpeg's code with ours. |
-| What you do when running from source | install FFmpeg yourself. Any build works as long as `ffmpeg` and `ffprobe` resolve on `PATH`. |
-| As the release bundle ships it | `ffmpeg.exe` and `ffprobe.exe` are copied next to the application. That is distribution of GPL-3 object code and it is exactly review item 1 below — the corresponding-source obligation travels with the folder. |
+| Upstream identity | The distributor states on its build page that the Windows release build 9.0.2 (dated 2026-09-19) is built from `https://github.com/FFmpeg/FFmpeg/commit/946fcce07b`, and publishes the package checksum for `ffmpeg-9.0.2-essentials_build.7z` as sha256 `4705843ccaaf54257c16ad90f3e952ece33c17df964ecf7bfdbb0f49c7171077`. We did not rebuild or patch FFmpeg; the two files are the binaries from that build, sha256 `3256173f3f8bffd7df12227c68adf68025edb1832273a9530688a7bb1ed8edec` (`ffmpeg.exe`, 105,423,872 bytes) and `f0d36ecbbdd3bcfac3efa078c96c7271c2e68b3810595552ac3b7f17e9a65c52` (`ffprobe.exe`, 105,221,120 bytes). |
+| What you do when running from source | install FFmpeg yourself; any build works as long as `ffmpeg` and `ffprobe` resolve on `PATH`. On that route we convey no FFmpeg binary at all, so §6 never applies to us. |
+| What ships with the bundle | `LICENSE` (GPL v3 text) and this file. See [FFmpeg corresponding source offer](#ffmpeg-corresponding-source-offer) for how to get the source, which is what GPL-3 §6 requires of us. |
 
 ## Qwen3-ASR model weights
 
@@ -87,14 +89,17 @@ under `models/Qwen3-ASR-1.7B-hf/` beside the executable.
 
 | Item | Value |
 |---|---|
-| Model used for validation | `Qwen3-ASR-1.7B-hf`, kept outside the project directory on the developer machine |
+| Upstream repository | `Qwen/Qwen3-ASR-1.7B-hf` — the id the shipped `README.md` itself names. The local copy also carries `configuration.json`, the ModelScope marker file, i.e. it was pulled through ModelScope, which mirrors this same checkpoint; the Hugging Face repository lists 9 files (`README.md`, `config.json`, `generation_config.json`, `processor_config.json`, `tokenizer.json`, `tokenizer_config.json`, `chat_template.jinja`, `.gitattributes`, `model.safetensors`) and our directory held exactly those plus the marker. |
 | Weight file measured locally | `model.safetensors`, 4,076,193,080 bytes (3.81 GiB) |
 | Licence stated by the model card | `README.md` front matter declares `license: apache-2.0`, alongside `pipeline_tag: automatic-speech-recognition` and `library_name: transformers` |
-| Licence file shipped next to the weights | **none.** The directory holds `README.md`, `config.json`, `generation_config.json`, `processor_config.json`, `tokenizer.json`, `tokenizer_config.json`, `chat_template.jinja`, `.gitattributes` and the weights — no `LICENSE` or `NOTICE` file. The model card travels with them, so the declared `apache-2.0` is the only licence statement a recipient of the bundle gets. |
+| Licence file shipped next to the weights | **`models/Qwen3-ASR-1.7B-hf/LICENSE`, the Apache-2.0 text** (sha256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`, byte-identical to `https://www.apache.org/licenses/LICENSE-2.0.txt`). It was added by us: the upstream repository has 9 files and carries no `LICENSE` file, its only licence statement being the model card field. |
+| Proof the bundled weights are that revision | The public model metadata lists `model.safetensors` with size 4,076,193,080 and lfs sha256 `2db53c7d81bd9b8cbc6a074e89be2c968a0d373fb4ee68bb1b1e14f7042dfee1`, and `tokenizer.json` 11,429,653 / `fe1fad59be22a41ee293363fcf95fdedbc7c93f3b49270b1d2e18bd1399a7a05`. Both files inside the bundle hash to exactly those values (checked 2026-10-09), against repo revision `bcd2b5b7f32b480ab5790554cfa8347f246a14f3` (last modified 2026-07-22). |
 
-Because the only licence statement is a metadata field in a downloaded README, this repository
-makes no claim about the terms of the weights and does not describe them as free for any purpose.
-Fetch the weights from upstream yourself and read the licence presented there at that moment.
+The declaration and the bytes therefore match: the checkpoint in the bundle is the Apache-2.0-declared
+`Qwen/Qwen3-ASR-1.7B-hf` revision, unmodified. What this file still does **not** claim is that Apache-2.0
+is the whole of Qwen's terms — the model card is a metadata field, and the upstream organisation may
+attach policies (acceptable use, or a trademark on the "Qwen" name) that a recipient should read on the
+model page itself.
 
 
 ## Developer tooling (not distributed)
@@ -108,30 +113,66 @@ Used to test or package on a developer machine. A user following the README neve
 | PyInstaller | 6.22.3 | GPL-2.0-or-later **with the Bootloader Exception** | `licenses/COPYING.txt` (32,604 bytes) states, under the heading “Bootloader Exception”: “In addition to the permissions in the GNU General Public License, the authors give you unlimited permission to link or embed compiled bootloader and related files into combinations with other programs”. A frozen application built with it is therefore not forced open by the bootloader itself. The spec, version-info file and icon under `packaging/` are ours. |
 | pyinstaller-hooks-contrib 2026.8, altgraph 0.17.5 (MIT), pefile 2024.8.26 (MIT), pywin32-ctypes 0.2.3 | as installed | see metadata | PyInstaller's own dependencies. `pyinstaller-hooks-contrib` ships a per-hook notice file (`licenses/LICENSE`, 27,666 bytes) rather than one standard SPDX text, so read that file if you ever re-vendor it. |
 
+## FFmpeg corresponding source offer
+
+`ffmpeg.exe` and `ffprobe.exe` in the full release bundle are GPL-3 object code (their own banner
+carries `--enable-gpl --enable-version3 --enable-static`). We did not build them and cannot invent
+their source, so we convey them the way GPL-3 §6b allows:
+
+> **Written offer, valid for at least three years from the date you received this bundle.**
+> Send a request to **sorangecc@gmail.com** (subject: "FFmpeg source") and we will give you, at no
+> more than the reasonable cost of physically performing source distribution, a complete
+> machine-readable copy of the corresponding source of that build — either directly or by
+> retrieving it from the published locations named below and handing it to you on the same terms.
+> This offer is made to anyone who receives this bundle, and it accompanies every copy.
+
+The identity the offer covers, stated exactly:
+
+| Item | Value |
+|---|---|
+| Binaries | `ffmpeg.exe` 105,423,872 B sha256 `3256173f3f8bffd7df12227c68adf68025edb1832273a9530688a7bb1ed8edec`; `ffprobe.exe` 105,221,120 B sha256 `f0d36ecbbdd3bcfac3efa078c96c7271c2e68b3810595552ac3b7f17e9a65c52` |
+| Build | `ffmpeg version 9.0.2-essentials_build-www.gyan.dev`, built 2026-09-19, 64-bit, static |
+| Upstream FFmpeg source the distributor names for that release build | `https://github.com/FFmpeg/FFmpeg/commit/946fcce07b` |
+| Upstream package and its published checksum | `ffmpeg-9.0.2-essentials_build.7z`, sha256 `4705843ccaaf54257c16ad90f3e952ece33c17df964ecf7bfdbb0f49c7171077` |
+| External libraries statically included (essentials variant, as listed by the distributor) | avisynth+, cairo, libaom, libass, libfreetype, libfribidi, libharfbuzz, libgme, libgsm, libmp3lame, libopencore-amrnb, libopencore-amrwb, libopenjpeg, libopenmpt, libopus, librubberband, libspeex, libsrt, libssh, libtheora, libvidstab, libvmaf, libvo-amrwbenc, libvorbis, libvpx, libwebp, libx264, libx265, libxvid, libzimg, libzmq, mediafoundation, openal, sdl2 |
+
+**Honest limit.** The offer above is the compliant route we chose; it is not a claim that a
+ready-packed source archive sits inside this bundle. The exact per-library versions are not recorded
+here — they are recoverable from that named FFmpeg commit, the distributor's own checksum and the
+`-version` banner of the shipped binary, and the offer commits us to hand over the result. If a
+recipient would rather not rely on that, the two other lawful routes are: run from source and take
+FFmpeg from `PATH` (nothing is conveyed by us at all), or ship an LGPL shared build instead of a
+static GPL one.
+
 ## Review before distributing
 
-Points a distributor must settle. They are recorded here rather than answered with a guess:
+Re-checked on 2026-10-09 against the staged bundle
+(`dist_release_candidate_1.0.0_fix1/OrangeBliveClip`, 38,890 files) rather than against memory.
 
-1. **Bundling FFmpeg into a packaged build.** Live for `dist_release_candidate_1.0.0/`, which puts
-   `ffmpeg.exe` and `ffprobe.exe` next to the application. Shipping them is distribution of GPL-3
-   object code, and GPL-3 §6 then applies to that binary: a recipient has to be able to get its
-   corresponding source. What the bundle does today is name the build
-   (`9.0.2-essentials_build-www.gyan.dev`) in this file; what it does **not** do is carry FFmpeg's
-   source or a written offer. **Open decision — settle the source route before handing the folder
-   to anyone outside internal testing.** Running from source is unaffected: that route takes
-   FFmpeg from `PATH`.
-2. **Bundling a PyTorch runtime.** Live for the same bundle: `asr-runtime/Lib/site-packages/` holds
-   torch 2.9.1+cu128 and its 45 companion distributions. The composite `LICENSE` inside the `torch`
-   wheel (540,626 bytes) enumerates bundled components under several licences, including
-   GPL-referencing passages, and it is copied along with the package directory, so a recipient gets
-   the notice text itself. **Open decision — confirm that shipping the wheel's own notice files
-   satisfies each component's redistribution clause; this file does not claim it does.**
-3. **Qwen3-ASR weight terms.** The model card says `apache-2.0`, no licence file travels with the
-   weights, and upstream may attach further conditions (an acceptable-use policy, or a trademark
-   policy on the “Qwen” name). The full bundle ships the checkpoint, so this is no longer theoretical
-   for it. **Confirm from the upstream model page before any README, release note or description
-   states what the model may be used for.** Nothing in this repository asserts that the whole stack
-   is free for unrestricted commercial use.
+1. **Bundling FFmpeg.** Settled by [the §6b written offer](#ffmpeg-corresponding-source-offer),
+   which now travels with the bundle inside this file. Residual risk is practical, not legal: the
+   offer has to be honoured if anyone takes it up, and the per-library versions are reconstructable
+   rather than pre-packaged.
+2. **Bundling the PyTorch runtime.** Audited by file, not by assumption: of the 46 distributions in
+   `asr-runtime/Lib/site-packages/`, 45 ship their licence text with the wheel metadata (40 in a
+   `*.dist-info/licenses/` directory, 5 as a `LICENSE` inside `*.dist-info/`), and `torch` itself
+   carries its composite `LICENSE` (540,626 B) plus `NOTICE` (24,088 B) in
+   `torch-2.9.1+cu128.dist-info/`, which is copied into the bundle. The single gap was **`tokenizers` 0.23.2**: its wheel declares
+   `Classifier: License :: OSI Approved :: Apache Software License` and links the upstream
+   `LICENSE`, but ships no licence text at all. That text is now in the bundle at
+   `asr-runtime/LICENSE-Apache-2.0.txt` (the canonical Apache-2.0 document, sha256
+   `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`, byte-identical to
+   `https://www.apache.org/licenses/LICENSE-2.0.txt`). What this file still does **not** claim is
+   that every one of the components enumerated inside torch's composite notice has been checked
+   clause by clause; that would mean re-auditing a 4.6 GB tree, and it is a task for whoever
+   redistributes the runtime a second time.
+3. **Qwen3-ASR weight terms.** Resolved as far as the evidence goes: the bundled checkpoint hashes
+   to the same `model.safetensors` and `tokenizer.json` as upstream revision
+   `bcd2b5b7f32b480ab5790554cfa8347f246a14f3` of `Qwen/Qwen3-ASR-1.7B-hf`, whose card declares
+   `license: apache-2.0`, and an Apache-2.0 copy now sits beside the weights. Still open and stated
+   plainly elsewhere in this file: the model card is a metadata field, upstream may attach further
+   policies, and no text in this repository asserts that the whole stack is free for unrestricted
+   commercial use.
 
 4. **Qt trademark.** PySide6 is Qt for Python; Qt is a registered trademark of Qt Company Ltd.
    Product naming and artwork must not imply endorsement. Not a licence conflict; recorded for

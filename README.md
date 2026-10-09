@@ -218,7 +218,14 @@ blive-clip/
 Orange BliveClip 是 GPL-3.0-or-later 的自由软件，因为它的界面依赖 QFluentWidgets（GPL v3）。
 `LICENSE` 是 GPL v3 原文，未作改写。各依赖的真实许可、以及它们如何到达用户（随 pip 安装 /
 在 `PATH` 上 / 用户自行下载 / 仅开发者），逐项记录在 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
-**模型权重不在本仓库中**，其条款需在分发前向上游确认。
+**模型权重不在本仓库中**：它是 `Qwen/Qwen3-ASR-1.7B-hf`，上游模型卡声明 `apache-2.0`，包内那份的
+`model.safetensors` 与 `tokenizer.json` 已按哈希核对到上游同一修订（见 `THIRD_PARTY_NOTICES.md`）。
+
+完整发行包（GUI + 转录运行时 + 权重 + FFmpeg）另外随包带上三份材料：
+`asr-runtime/LICENSE-Apache-2.0.txt`（tokenizers 的 wheel 自己不带许可原文）、
+`models/Qwen3-ASR-1.7B-hf/LICENSE`（权重上游仓库也没有许可文件，只有模型卡上那一个字段），以及
+`THIRD_PARTY_NOTICES.md` 里就包内 FFmpeg 二进制作出的 GPL-3 §6b 书面要约。从源码运行不涉及这些：
+那条路线的 FFmpeg 来自你自己的 `PATH`。
 
 ## Roadmap（只有真实计划）
 
